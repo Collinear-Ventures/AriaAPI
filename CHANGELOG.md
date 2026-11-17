@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.0.13] — 2026-11-17 — Creates no longer return null on a body-less 201
+
+### Fixed
+- **Creates no longer return `null` on a body-less `201 Created`** — the DI-registered `FhirClientSettings` never set `ReturnPreference`, so Firely sent `Prefer: return=minimal`; ARIA (as of its Nov 2026 update) honors that with an empty body, so `DocumentReferenceCreate`/`TaskCreate` handed back `null!` for resources that *had* been created, and callers reported failure and retried into duplicates. Now: settings request `ReturnPreference.Representation`; `AriaFhirClient.CreateAsync` recovers the resource from the response `Location` header when the body is still empty (new always-on `CreateResponseCaptureHandler`, AsyncLocal-scoped per call, safe on the shared client); and when neither works it throws the new public **`FhirCreateOutcomeUnknownException`** (`ResourceType`, `StatusCode`, `CreatedId`) instead of returning `null`. **Behavior change:** `AriaFhirClient.CreateAsync` no longer returns `null` — callers should catch `FhirCreateOutcomeUnknownException` and must not blindly retry, since the resource may exist
+
+---
+
 ## [1.0.12] — 2026-09-15 — Explicit document-type publisher (Issue #9)
 
 ### Added

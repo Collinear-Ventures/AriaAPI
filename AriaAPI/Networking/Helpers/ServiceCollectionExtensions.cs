@@ -97,6 +97,9 @@ namespace AriaAPI.Networking.Helpers
                     PreferredFormat = ResourceFormat.Json,
                     UseFhirVersionInAcceptHeader = true,
                     UseAsync = true,
+                    // Ask for the created/updated resource back. Without this Firely sends
+                    // "Prefer: return=minimal", which ARIA honors with an empty 201 body.
+                    ReturnPreference = ReturnPreference.Representation,
                     BinaryReceivePreference = BinaryTransferBehaviour.UseData,
                     Timeout = 60_000,
                     VerifyFhirVersion = true

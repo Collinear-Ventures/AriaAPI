@@ -166,11 +166,16 @@ public static class TaskCreate
         var client = configurator.ForResource<TaskResource>(ct);
         var created = await client.CreateAsync(task).ConfigureAwait(false);
 
+        // AriaFhirClient.CreateAsync never returns null (it recovers via Location or throws
+        // FhirCreateOutcomeUnknownException); guard anyway rather than hand back null as a resource.
+        if (created is null)
+            throw new FhirCreateOutcomeUnknownException("Task", statusCode: null);
+
 #pragma warning disable CA1873 // Avoid potentially expensive logging
-        logger.LogInformation("Task created with id: {Id}.", created?.Id);
+        logger.LogInformation("Task created with id: {Id}.", created.Id);
 #pragma warning restore CA1873 // Avoid potentially expensive logging
 
-        return created!;
+        return created;
     }
 
     /// <summary>

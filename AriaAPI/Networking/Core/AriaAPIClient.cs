@@ -43,12 +43,26 @@ namespace AriaAPI.Networking.Core
         /// Creates a new FHIR resource on the server and returns the server-assigned resource.
         /// </summary>
         /// <param name="resource">The resource to create. Must not be <see langword="null"/>.</param>
-        /// <returns>The created resource as returned by the server, or <see langword="null"/> if the server returns no content.</returns>
+        /// <returns>
+        /// The created resource. Never <see langword="null"/>: when the server answers without a body
+        /// (e.g. it honored <c>Prefer: return=minimal</c>), the resource is read back from the
+        /// response's <c>Location</c> header.
+        /// </returns>
         /// <exception cref="System.ArgumentNullException">Thrown when <paramref name="resource"/> is <see langword="null"/>.</exception>
-        public Task<TResource?> CreateAsync(TResource resource)
+        /// <exception cref="FhirCreateOutcomeUnknownException">
+        /// The server accepted the create but the resource could not be obtained (no body and no usable
+        /// Location, or the read-back failed). The resource may exist — do not blindly retry.
+        /// </exception>
+        public async Task<TResource?> CreateAsync(TResource resource)
         {
             if (resource is null) throw new System.ArgumentNullException(nameof(resource));
-            return Fhir.CreateAsync(resource, _ct);
+
+            // Scoped to this async method: the runtime restores the previous AsyncLocal value on return.
+            var capture = CreateResponseCaptureHandler.BeginCapture();
+            var created = await Fhir.CreateAsync(resource, _ct).ConfigureAwait(false);
+
+            return await CreateResultRecovery.RecoverAsync(
+                created, capture, _resourceTypeName, id => ReadAsync(id)).ConfigureAwait(false);
         }
 
         /// <summary>

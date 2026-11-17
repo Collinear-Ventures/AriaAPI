@@ -315,8 +315,13 @@ namespace AriaAPI.API.DocumentReferenceCreate
                 }
             }
 
-            logger.LogInformation("DocumentReference created with id: {Id}", PhiMask.Mask(created?.Id ?? ""));
-            return created!;
+            // AriaFhirClient.CreateAsync never returns null (it recovers via Location or throws
+            // FhirCreateOutcomeUnknownException); guard anyway rather than hand back null as a resource.
+            if (created is null)
+                throw new FhirCreateOutcomeUnknownException(nameof(DocumentReference), statusCode: null);
+
+            logger.LogInformation("DocumentReference created with id: {Id}", PhiMask.Mask(created.Id ?? ""));
+            return created;
         }
 
         /// <summary>

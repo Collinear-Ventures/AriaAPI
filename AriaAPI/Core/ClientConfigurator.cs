@@ -301,6 +301,10 @@ namespace AriaAPI.Core
 
             HttpMessageHandler inner = new LoggingTimingHandler(_currencyHandler, _logger);
 
+            // Always present (cheap, and inert unless a create opted in via BeginCapture): lets
+            // AriaFhirClient.CreateAsync recover the created id from Location on a body-less 201.
+            inner = new CreateResponseCaptureHandler(inner);
+
             // Optionally insert the raw-body capture handler just below the auth handler so it
             // observes the request as Firely serialized it and the response as delivered.
             if (_captureRawBodies)
