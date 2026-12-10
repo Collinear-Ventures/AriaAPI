@@ -22,6 +22,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+## [1.0.14] — 2026-12-10 — Opt-in comma-OR service-type for Appointment search
+
+### Added
+- **`AppointmentSearchParams.ServiceTypesAsOrGroup`** — opt-in (default `false`). When set, `service-type` is sent as one comma-joined OR value (one search per slice instead of one per type): values trimmed, blanks dropped, case-insensitive de-dup keeping first occurrence; omitted when nothing remains; a value containing a comma throws `ArgumentException`. Requires server comma-OR support for `service-type`. With the flag off, behaviour is unchanged.
+
+### Changed
+- Both time-sliced Appointment search paths (fixed and adaptive) now clone parameters through one internal `CloneForSlice` helper, guarded by a reflection test so a new parameter cannot be silently dropped per slice. No public API change.
+
+---
+
 ## [1.0.13] — 2026-11-17 — Creates no longer return null on a body-less 201
 
 ### Fixed
