@@ -124,8 +124,13 @@ namespace AriaAPI.API.SingleResourceSearch
         /// Builds the list of fan-out parameters from the appointment search param bag.
         /// Multi-valued parameters (actors, patients, identifiers, service-categories)
         /// are fanned out as separate queries and their results unioned/intersected.
+        /// When <see cref="AppointmentSearchParams.ServiceTypesAsOrGroup"/> is set, service types are instead
+        /// sent as one comma-joined OR-group value.
         /// </summary>
-        private static IReadOnlyList<FanOutSearchHelper.FanOutParam> BuildAppointmentFanOutParams(
+        /// <exception cref="ArgumentException">
+        /// <see cref="AppointmentSearchParams.ServiceTypesAsOrGroup"/> is set and a service type contains a comma.
+        /// </exception>
+        internal static IReadOnlyList<FanOutSearchHelper.FanOutParam> BuildAppointmentFanOutParams(
             AppointmentSearchParams p)
         {
             var fanOuts = new List<FanOutSearchHelper.FanOutParam>();
@@ -148,10 +153,74 @@ namespace AriaAPI.API.SingleResourceSearch
             }
 
             if (p.ServiceTypes is { Count: > 0 })
-                fanOuts.Add(new FanOutSearchHelper.FanOutParam("service-type", p.ServiceTypes));
+            {
+                if (p.ServiceTypesAsOrGroup)
+                {
+                    var orGroup = BuildServiceTypeOrGroup(p.ServiceTypes);
+                    if (orGroup is not null)
+                        fanOuts.Add(new FanOutSearchHelper.FanOutParam(
+                            "service-type", new[] { orGroup }, PreserveCommas: true));
+                }
+                else
+                {
+                    fanOuts.Add(new FanOutSearchHelper.FanOutParam("service-type", p.ServiceTypes));
+                }
+            }
 
             return fanOuts;
         }
+
+        /// <summary>
+        /// Joins service types into one comma-OR value: trimmed, blanks dropped, de-duplicated
+        /// case-insensitively keeping first-occurrence order. Returns <see langword="null"/> when nothing remains.
+        /// </summary>
+        /// <exception cref="ArgumentException">A service type contains a comma.</exception>
+        private static string? BuildServiceTypeOrGroup(IReadOnlyList<string> serviceTypes)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var ordered = new List<string>();
+            foreach (var raw in serviceTypes)
+            {
+                var type = raw?.Trim();
+                if (string.IsNullOrEmpty(type)) continue;
+                if (type.Contains(','))
+                    throw new ArgumentException(
+                        $"Service type '{type}' contains a comma and cannot be sent as a comma-OR group.",
+                        nameof(serviceTypes));
+                if (seen.Add(type)) ordered.Add(type);
+            }
+            return ordered.Count == 0 ? null : string.Join(",", ordered);
+        }
+
+        /// <summary>
+        /// Clones <paramref name="p"/> for one time slice: every settable property is copied except
+        /// <see cref="AppointmentSearchParams.Start"/>/<see cref="AppointmentSearchParams.End"/>, which take the
+        /// slice bounds. Add any new <see cref="AppointmentSearchParams"/> property here (a reflection test enforces it).
+        /// </summary>
+        internal static AppointmentSearchParams CloneForSlice(
+            AppointmentSearchParams p, DateTimeOffset start, DateTimeOffset end) =>
+            new()
+            {
+                Start = start,
+                End = end,
+
+                Actors = p.Actors,
+                Identifiers = p.Identifiers,
+                Patients = p.Patients,
+                ServiceCategories = p.ServiceCategories,
+                ServiceTypes = p.ServiceTypes,
+                ServiceTypesAsOrGroup = p.ServiceTypesAsOrGroup,
+                Status = p.Status,
+
+                Includes = p.Includes,
+                UseIterateModifier = p.UseIterateModifier,
+
+                PageSize = p.PageSize,
+                ListReturnLimit = p.ListReturnLimit,
+
+                Summary = p.Summary,
+                Elements = p.Elements
+            };
 
         /// <summary>
         /// Executes a search for a single slice and returns statistics including pages fetched.

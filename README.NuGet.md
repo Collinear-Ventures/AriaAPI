@@ -84,6 +84,27 @@ var appointments = await AppointmentSearch.ByPatientAsync(configurator, patientI
 
 ---
 
+### Appointment service types as one OR search (1.0.14+)
+
+By default `AppointmentSearch` sends one search per entry in `ServiceTypes` and unions the results. If your
+FHIR server supports comma-OR for `service-type` (ARIA does), opt in to one search per time slice instead:
+
+```csharp
+var p = new AppointmentSearch.AppointmentSearchParams
+{
+    Start = start, End = end,
+    ServiceTypes = ["Treatment", "Imaging"],
+    ServiceTypesAsOrGroup = true   // sends service-type=Treatment,Imaging
+};
+```
+
+- Opt-in; the default (`false`) keeps per-type fan-out, so existing callers see no change.
+- Values are trimmed, blanks dropped and duplicates removed case-insensitively (first spelling wins); if nothing
+  is left, `service-type` is omitted.
+- A value that itself contains a comma throws `ArgumentException` when the search is built (it cannot be sent
+  unambiguously in an OR list).
+- `ListReturnLimit` now applies to the one combined search per slice, not per type, so size slices accordingly.
+
 ## Configuration
 
 Connection settings are read from the `FhirOptions` section of `IConfiguration`.

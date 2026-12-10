@@ -99,6 +99,17 @@ namespace AriaAPI.API.SingleResourceSearch
             public List<string>? ServiceTypes { get; init; }
 
             /// <summary>
+            /// When <see langword="true"/>, <see cref="ServiceTypes"/> are sent as a single comma-joined
+            /// FHIR OR-group (<c>service-type=A,B,C</c>), i.e. one search instead of one search per type.
+            /// Values are trimmed, blanks dropped and duplicates removed case-insensitively (first occurrence
+            /// wins); if nothing remains, the <c>service-type</c> parameter is omitted. A type that itself
+            /// contains a comma cannot be represented and causes an <see cref="ArgumentException"/> when the
+            /// search is built. Defaults to <see langword="false"/> (one search per type, unioned), and the
+            /// server must support comma-OR semantics for <c>service-type</c>.
+            /// </summary>
+            public bool ServiceTypesAsOrGroup { get; init; }
+
+            /// <summary>
             /// Appointment status filter (maps to FHIR appointment.status token).
             /// </summary>
             public Appointment.AppointmentStatus? Status { get; init; }

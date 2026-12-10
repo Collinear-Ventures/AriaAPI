@@ -49,27 +49,7 @@ namespace AriaAPI.API.SingleResourceSearch
                 try
                 {
                     // clone params but narrow the date window to this slice
-                    var pSlice = new AppointmentSearch.AppointmentSearchParams
-                    {
-                        Start = slice.From,
-                        End = slice.To,
-
-                        Actors = baseParams.Actors,
-                        Identifiers = baseParams.Identifiers,
-                        Patients = baseParams.Patients,
-                        ServiceCategories = baseParams.ServiceCategories,
-                        ServiceTypes = baseParams.ServiceTypes,
-                        Status = baseParams.Status,
-
-                        Includes = baseParams.Includes,
-                        UseIterateModifier = baseParams.UseIterateModifier,
-
-                        PageSize = baseParams.PageSize,
-                        ListReturnLimit = baseParams.ListReturnLimit,
-
-                        Summary = baseParams.Summary,
-                        Elements = baseParams.Elements
-                    };
+                    var pSlice = CloneForSlice(baseParams, slice.From, slice.To);
 
                     return await SearchAppointmentsWithIncludesAsync(aria, pSlice, ct)
                                                   .ConfigureAwait(false);
@@ -115,26 +95,7 @@ namespace AriaAPI.API.SingleResourceSearch
             CancellationToken ct)
         {
             // clone params with slice bounds
-            var pSlice = new AppointmentSearchParams
-            {
-                Start = slice.From,
-                End = slice.To,
-
-                Actors = baseParams.Actors,
-                Identifiers = baseParams.Identifiers,
-                Patients = baseParams.Patients,
-                ServiceCategories = baseParams.ServiceCategories,
-                ServiceTypes = baseParams.ServiceTypes,
-                Status = baseParams.Status,
-
-                Includes = baseParams.Includes,
-                UseIterateModifier = baseParams.UseIterateModifier,
-                Summary = baseParams.Summary,
-                Elements = baseParams.Elements,
-
-                PageSize = baseParams.PageSize,
-                ListReturnLimit = baseParams.ListReturnLimit
-            };
+            var pSlice = CloneForSlice(baseParams, slice.From, slice.To);
 
             await throttler.WaitAsync(ct).ConfigureAwait(false);
             AppointmentSearchResultWithStats stats;
